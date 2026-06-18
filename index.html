@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CG · Proposta Operador · White Label BaaS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ─── DESIGN TOKENS (overridden per partner) ─── */
+:root {
+  --brand:       #CC0000;
+  --brand-dark:  #990000;
+  --brand-light: #FF3333;
+  --brand-muted: rgba(204,0,0,.08);
+  --brand-border:rgba(204,0,0,.22);
+
+  --bg:        #F5F6F8;
+  --surface:   #FFFFFF;
+  --surface2:  #F9FAFB;
+  --border:    #E4E7EC;
+  --border2:   #CBD2DC;
+
+  --text:      #0F1923;
+  --text2:     #374151;
+  --muted:     #6B7280;
+  --dim:       #9CA3AF;
+
+  --green:     #059669;
+  --green-g:   rgba(5,150,105,.08);
+  --amber:     #B45309;
+  --amber-g:   rgba(180,83,9,.08);
+  --red:       #DC2626;
+  --red-g:     rgba(220,38,38,.08);
+  --blue:      #1D4ED8;
+  --blue-g:    rgba(29,78,216,.07);
+
+  --radius:    6px;
+  --radius-lg: 10px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  --shadow:    0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.05);
+
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Inter', sans-serif;
+}
+
+/* ─── RESET ─── */
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:var(--sans);cursor:pointer}
+input,select,textarea{font-family:var(--sans)}
+
+/* ─── TOPBAR ─── */
+.topbar{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  height:52px;display:flex;align-items:center;padding:0 20px;gap:16px;
+  position:sticky;top:0;z-index:100;
+}
+.topbar-logo{
+  display:flex;align-items:center;gap:10px;
+  padding-right:16px;border-right:1px solid var(--border);
+}
+.topbar-logo-mark{
+  width:28px;height:28px;background:var(--brand);border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:#fff;letter-spacing:-.5px;
+}
+.topbar-logo-name{font-size:13px;font-weight:600;color:var(--text)}
+.topbar-logo-tag{
+  font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--muted);margin-top:1px;
+}
+.topbar-breadcrumb{
+  display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);
+}
+.tbc-sep{color:var(--dim)}
+.tbc-current{color:var(--text);font-weight:500}
+.topbar-spacer{flex:1}
+.topbar-operator{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 12px;border-radius:var(--radius);background:var(--surface2);
+  border:1px solid var(--border);font-size:12px;
+}
+.to-avatar{
+  width:24px;height:24px;border-radius:50%;background:var(--brand-muted);
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:700;color:var(--brand);
+}
+.to-name{font-weight:500;color:var(--text2)}
+.to-role{color:var(--muted);font-size:11px}
+.powered{
+  display:flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:4px;background:rgba(0,0,0,.03);
+  font-size:10px;color:var(--muted);border:1px solid var(--border);
+}
+.powered-dot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 4px var(--green)}
+
+/* ─── LAYOUT ─── */
+.layout{display:flex;height:calc(100vh - 52px)}
+
+/* ─── LEFT SIDEBAR (steps) ─── */
+.steps-sidebar{
+  width:220px;min-width:220px;background:var(--surface);
+  border-right:1px solid var(--border);padding:20px 0;
+  display:flex;flex-direction:column;overflow-y:auto;
+}
+.steps-header{padding:0 16px 16px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.steps-header-label{font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.steps-header-title{font-size:15px;font-weight:700;color:var(--text)}
+.steps-header-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+.step-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 16px;cursor:pointer;transition:background .15s;
+  position:relative;
+}
+.step-item:hover{background:var(--surface2)}
+.step-item.active{background:var(--brand-muted)}
+.step-item.active::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;
+  width:2px;background:var(--brand);
+}
+.step-item.done .step-num{background:var(--green);border-color:var(--green);color:#fff}
+.step-num{
+  width:22px;height:22px;border-radius:50%;
+  border:1.5px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:10px;font-weight:600;color:var(--muted);
+  flex-shrink:0;transition:all .2s;
+}
+.step-item.active .step-num{
+  background:var(--brand);border-color:var(--brand);color:#fff;
+}
+.step-info{flex:1}
+.step-name{font-size:12.5px;font-weight:500;color:var(--text2);transition:color .15s}
+.step-item.active .step-name{color:var(--brand);font-weight:600}
+.step-item.done .step-name{color:var(--text2)}
+.step-sub{font-size:10.5px;color:var(--dim)}
+.step-check{font-size:12px;color:var(--green);opacity:0;transition:opacity .2s}
+.step-item.done .step-check{opacity:1}
+
+.steps-divider{height:1px;background:var(--border);margin:8px 16px}
+
+/* ─── MAIN CONTENT ─── */
+.main{flex:1;overflow-y:auto;padding:24px 28px;display:flex;flex-direction:column;gap:20px}
+
+/* ─── SECTION HEADER ─── */
+.sec-hdr{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+  padding-bottom:16px;border-bottom:1px solid var(--border);
+}
+.sec-hdr-left{}
+.sec-tag{
+  font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--brand);margin-bottom:4px;
+}
+.sec-title{font-size:20px;font-weight:700;color:var(--text);letter-spacing:-.3px}
+.sec-desc{font-size:13px;color:var(--muted);margin-top:3px}
+.sec-badge{
+  font-size:11px;font-weight:600;padding:5px 12px;border-radius:20px;
+  background:var(--brand-muted);color:var(--brand);
+  border:1px solid var(--brand-border);white-space:nowrap;
+}
+
+/* ─── CARD ─── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.card-header{
+  padding:14px 18px;border-bottom:1px solid var(--border);background:var(--surface2);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.card-header-title{font-size:13px;font-weight:600;color:var(--text)}
+.card-header-sub{font-size:11.5px;color:var(--muted)}
+.card-body{padding:18px}
+
+/* ─── FORM ─── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.form-full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:5px}
+.field-label{
+  font-size:11.5px;font-weight:600;color:var(--text2);
+  display:flex;align-items:center;gap:6px;
+}
+.field-required{color:var(--brand);font-size:13px}
+.field-hint{font-size:10.5px;color:var(--muted);font-weight:400}
+.field-input{
+  height:36px;border:1px solid var(--border2);border-radius:var(--radius);
+  padding:0 11px;font-size:13px;color:var(--text);background:var(--surface);
+  transition:border-color .15s,box-shadow .15s;outline:none;
+}
+.field-input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-muted)}
+.field-input.error{border-color:var(--red);box-shadow:0 0 0 3px var(--red-g)}
+.field-select{
+  height:36px;border:1px solid var(--border2);border-radius:var(--radius);
+  padding:0 11px;font-size:13px;color:var(--text);background:var(--surface);
+  appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236B7280' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;
+  padding-right:30px;cursor:pointer;outline:none;
+}
+.field-select:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-muted)}
+.field-error{font-size:10.5px;color:var(--red);display:flex;align-items:center;gap:4px}
+.field-verified{font-size:10.5px;color:var(--green);display:flex;align-items:center;gap:4px}
+
+/* ─── CLIENT LOOKUP ─── */
+.client-lookup{
+  border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden;
+}
+.cl-input-row{display:flex;align-items:center;gap:0}
+.cl-prefix{
+  padding:0 12px;height:36px;background:var(--surface2);
+  border-right:1px solid var(--border2);display:flex;align-items:center;
+  font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;
+}
+.cl-input{
+  flex:1;height:36px;border:none;outline:none;padding:0 11px;
+  font-size:13px;font-family:var(--mono);color:var(--text);background:var(--surface);
+  letter-spacing:1px;
+}
+.cl-btn{
+  height:36px;padding:0 14px;background:var(--brand);color:#fff;
+  border:none;font-size:12px;font-weight:600;cursor:pointer;
+  transition:background .15s;white-space:nowrap;
+  display:flex;align-items:center;gap:6px;
+}
+.cl-btn:hover{background:var(--brand-dark)}
+
+.client-result{
+  padding:12px 14px;border-top:1px solid var(--border);background:var(--green-g);
+  display:flex;align-items:center;gap:12px;display:none;
+}
+.cr-icon{font-size:18px}
+.cr-body{flex:1}
+.cr-name{font-size:13px;font-weight:600;color:var(--text)}
+.cr-meta{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+.cr-score{
+  display:flex;flex-direction:column;align-items:flex-end;gap:2px;
+}
+.cr-score-val{
+  font-family:var(--mono);font-size:18px;font-weight:700;
+}
+.cr-score-lbl{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+
+/* ─── SIMULATOR ─── */
+.simulator{display:grid;grid-template-columns:1fr 1px 340px;gap:0}
+.sim-left{padding:18px}
+.sim-divider{background:var(--border)}
+.sim-right{padding:18px;background:var(--surface2)}
+
+.sim-field{margin-bottom:16px}
+.sim-field:last-child{margin-bottom:0}
+.sim-label{font-size:11.5px;font-weight:600;color:var(--text2);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+.sim-label-val{
+  font-family:var(--mono);font-size:13px;font-weight:700;color:var(--brand);
+}
+.sim-slider{
+  width:100%;appearance:none;height:4px;
+  background:linear-gradient(to right,var(--brand) 0%,var(--brand) var(--pct,50%),var(--border2) var(--pct,50%));
+  border-radius:2px;outline:none;cursor:pointer;
+}
+.sim-slider::-webkit-slider-thumb{
+  appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--brand);border:3px solid #fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer;
+}
+.sim-slider-range{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);margin-top:4px;font-family:var(--mono)}
+
+.sim-toggle-group{display:flex;gap:4px;flex-wrap:wrap}
+.sim-toggle{
+  padding:5px 12px;border-radius:20px;border:1.5px solid var(--border2);
+  font-size:12px;font-weight:500;color:var(--muted);background:var(--surface);
+  cursor:pointer;transition:all .15s;
+}
+.sim-toggle:hover{border-color:var(--brand);color:var(--brand)}
+.sim-toggle.active{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+
+/* Risk gauge */
+.risk-gauge{margin:12px 0}
+.rg-label{font-size:11px;font-weight:600;color:var(--text2);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.rg-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#059669,#84cc16,#f59e0b,#ef4444);position:relative;overflow:visible}
+.rg-needle{
+  position:absolute;top:-4px;
+  width:2px;height:16px;background:var(--text);border-radius:1px;
+  transform:translateX(-50%);transition:left .5s cubic-bezier(.34,1.56,.64,1);
+  box-shadow:0 1px 4px rgba(0,0,0,.3);
+}
+.rg-needle::after{
+  content:'';position:absolute;top:-4px;left:50%;transform:translateX(-50%);
+  width:8px;height:8px;border-radius:50%;background:var(--text);
+}
+.rg-labels{display:flex;justify-content:space-between;margin-top:4px;font-size:9px;color:var(--dim);font-weight:500}
+
+/* Result card */
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:12px}
+.rc-head{padding:10px 14px;background:var(--brand);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.rc-body{padding:14px}
+.rc-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border)}
+.rc-row:last-child{border-bottom:none}
+.rc-key{font-size:12px;color:var(--muted)}
+.rc-val{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text)}
+.rc-val.highlight{color:var(--brand);font-size:16px}
+.rc-val.green{color:var(--green)}
+.rc-val.amber{color:var(--amber)}
+
+.sim-approve-btn{
+  width:100%;padding:12px;border-radius:var(--radius);border:none;
+  background:var(--brand);color:#fff;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-top:4px;
+}
+.sim-approve-btn:hover{background:var(--brand-dark);transform:translateY(-1px);box-shadow:var(--shadow)}
+.sim-approve-btn:active{transform:translateY(0)}
+.sim-save-btn{
+  width:100%;padding:10px;border-radius:var(--radius);
+  border:1.5px solid var(--brand);background:transparent;color:var(--brand);
+  font-size:13px;font-weight:600;cursor:pointer;margin-top:8px;
+  transition:all .2s;
+}
+.sim-save-btn:hover{background:var(--brand-muted)}
+
+/* ─── GUARANTOR ─── */
+.guarantor-card{
+  border:1.5px dashed var(--border2);border-radius:var(--radius);
+  padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;
+  transition:all .2s;
+}
+.guarantor-card:hover{border-color:var(--brand);background:var(--brand-muted)}
+.guarantor-card.added{border-style:solid;border-color:var(--green);background:var(--green-g)}
+
+/* ─── DOCS ─── */
+.doc-list{display:flex;flex-direction:column;gap:8px}
+.doc-item{
+  display:flex;align-items:center;gap:12px;padding:10px 14px;
+  background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);
+  transition:border-color .15s;
+}
+.doc-item:hover{border-color:var(--border2)}
+.doc-icon{font-size:18px;flex-shrink:0}
+.doc-name{font-size:13px;font-weight:500;color:var(--text);flex:1}
+.doc-status{font-size:11px;font-weight:600;padding:3px 9px;border-radius:10px}
+.ds-required{background:var(--amber-g);color:var(--amber);border:1px solid rgba(180,83,9,.2)}
+.ds-ok{background:var(--green-g);color:var(--green);border:1px solid rgba(5,150,105,.2)}
+.ds-optional{background:var(--blue-g);color:var(--blue);border:1px solid rgba(29,78,216,.2)}
+.doc-upload{
+  padding:5px 12px;border-radius:var(--radius);border:1.5px solid var(--border2);
+  background:var(--surface);font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;
+  transition:all .15s;
+}
+.doc-upload:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-muted)}
+.doc-upload.uploaded{border-color:var(--green);color:var(--green);background:var(--green-g)}
+
+/* ─── SUMMARY ─── */
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.summary-card{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px;
+}
+.sc-label{font-size:10.5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.sc-val{font-size:18px;font-weight:700;color:var(--text);font-family:var(--mono)}
+.sc-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+.summary-timeline{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:14px;margin-bottom:14px;
+}
+.tl-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:12px}
+.tl-items{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:12px;padding-bottom:12px;position:relative}
+.tl-item:last-child{padding-bottom:0}
+.tl-item:not(:last-child)::before{
+  content:'';position:absolute;left:9px;top:18px;bottom:0;
+  width:1px;background:var(--border);
+}
+.tl-dot{
+  width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;flex-shrink:0;margin-top:1px;
+}
+.tl-dot.done{background:var(--green);color:#fff}
+.tl-dot.pending{background:var(--border);color:var(--muted);border:1.5px dashed var(--border2)}
+.tl-dot.brand{background:var(--brand);color:#fff}
+.tl-info{}
+.tl-name{font-size:12.5px;font-weight:600;color:var(--text)}
+.tl-sub{font-size:11px;color:var(--muted)}
+
+/* ─── RIGHT PANEL (fixed summary) ─── */
+.right-panel{
+  width:280px;min-width:280px;background:var(--surface);
+  border-left:1px solid var(--border);padding:16px;
+  overflow-y:auto;display:flex;flex-direction:column;gap:12px;
+}
+.rp-section{display:flex;flex-direction:column;gap:8px}
+.rp-title{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.rp-client-card{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:10px 12px;
+}
+.rcc-name{font-size:13px;font-weight:600;color:var(--text)}
+.rcc-cnpj{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.rcc-score{display:flex;align-items:center;gap:6px;margin-top:8px}
+.rcs-bar{flex:1;height:5px;border-radius:3px;background:var(--border);overflow:hidden}
+.rcs-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#ef4444,#f59e0b,#84cc16,#059669);background-size:200% 100%;transition:background-position .5s}
+.rcs-val{font-family:var(--mono);font-size:11px;font-weight:700}
+.rp-divider{height:1px;background:var(--border)}
+
+.rp-metric{display:flex;align-items:center;justify-content:space-between;padding:3px 0}
+.rpm-label{font-size:12px;color:var(--muted)}
+.rpm-val{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text)}
+.rpm-val.brand{color:var(--brand)}
+
+.rp-status-badge{
+  padding:8px 12px;border-radius:var(--radius);text-align:center;
+  font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+}
+.rsb-analysis{background:var(--amber-g);color:var(--amber);border:1px solid rgba(180,83,9,.2)}
+.rsb-ready{background:var(--green-g);color:var(--green);border:1px solid rgba(5,150,105,.2)}
+
+/* ─── ACTION BAR ─── */
+.action-bar{
+  background:var(--surface);border-top:1px solid var(--border);
+  padding:14px 28px;display:flex;align-items:center;gap:12px;
+  position:sticky;bottom:0;
+}
+.ab-back{
+  padding:9px 18px;border-radius:var(--radius);border:1.5px solid var(--border2);
+  background:var(--surface);color:var(--text2);font-size:13px;font-weight:600;
+  cursor:pointer;transition:all .15s;
+}
+.ab-back:hover{border-color:var(--border);background:var(--surface2)}
+.ab-spacer{flex:1}
+.ab-hint{font-size:11.5px;color:var(--muted)}
+.ab-next{
+  padding:9px 22px;border-radius:var(--radius);background:var(--brand);
+  color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;gap:8px;
+}
+.ab-next:hover{background:var(--brand-dark);transform:translateY(-1px);box-shadow:var(--shadow)}
+.ab-next:active{transform:translateY(0)}
+.ab-next:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* ─── MODAL OVERLAY ─── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;
+  display:flex;align-items:center;justify-content:center;opacity:0;
+  pointer-events:none;transition:opacity .2s;
+}
+.modal-overlay.show{opacity:1;pointer-events:auto}
+.modal{
+  background:var(--surface);border-radius:var(--radius-lg);width:480px;max-width:90vw;
+  box-shadow:0 20px 60px rgba(0,0,0,.2);overflow:hidden;
+  transform:scale(.96);transition:transform .2s;
+}
+.modal-overlay.show .modal{transform:scale(1)}
+.modal-header{
+  padding:18px 22px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.modal-title{font-size:16px;font-weight:700;color:var(--text)}
+.modal-close{background:none;border:none;font-size:20px;color:var(--muted);cursor:pointer;line-height:1}
+.modal-body{padding:22px}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+
+/* ─── TOAST ─── */
+.toast{
+  position:fixed;bottom:80px;right:24px;z-index:300;
+  padding:12px 18px;border-radius:var(--radius);
+  box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;
+  font-size:13px;font-weight:600;
+  transform:translateX(120%);transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+  pointer-events:none;
+}
+.toast.show{transform:translateX(0)}
+.toast.success{background:var(--green);color:#fff}
+.toast.info{background:var(--text);color:#fff}
+.toast.warning{background:var(--amber);color:#fff}
+
+/* ─── PARTNER SELECTOR (demo) ─── */
+.partner-bar{
+  background:var(--text);color:#fff;
+  padding:8px 20px;display:flex;align-items:center;gap:12px;
+  font-size:12px;flex-wrap:wrap;
+}
+.pb-label{color:rgba(255,255,255,.5);font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:600}
+.pb-btn{
+  padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.2);
+  background:transparent;color:rgba(255,255,255,.7);font-size:11px;
+  cursor:pointer;transition:all .15s;
+}
+.pb-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+.pb-btn.active{background:#fff;color:var(--text);font-weight:600}
+.pb-sep{width:1px;height:16px;background:rgba(255,255,255,.15)}
+.pb-live{
+  margin-left:auto;display:flex;align-items:center;gap:6px;
+  font-size:10px;color:rgba(255,255,255,.4);
+}
+.pb-live-dot{width:5px;height:5px;border-radius:50%;background:#22c55e;box-shadow:0 0 5px #22c55e;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ─── UTIL ─── */
+.flex{display:flex}.gap8{gap:8px}.gap12{gap:12px}.items-center{align-items:center}
+.text-green{color:var(--green)}.text-amber{color:var(--amber)}.text-red{color:var(--red)}
+.text-brand{color:var(--brand)}.font-mono{font-family:var(--mono)}
+.fw6{font-weight:600}.fw7{font-weight:700}
+.fs11{font-size:11px}.fs12{font-size:12px}.fs13{font-size:13px}
+
+/* sections panel */
+.step-panel{display:none}
+.step-panel.active{display:flex;flex-direction:column;gap:20px}
+
+/* progress bar */
+.progress-bar{height:3px;background:var(--border);overflow:hidden}
+.progress-fill{height:100%;background:var(--brand);transition:width .4s ease}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:600}
+.chip-brand{background:var(--brand-muted);color:var(--brand);border:1px solid var(--brand-border)}
+.chip-green{background:var(--green-g);color:var(--green);border:1px solid rgba(5,150,105,.2)}
+.chip-amber{background:var(--amber-g);color:var(--amber);border:1px solid rgba(180,83,9,.2)}
+
+.info-box{
+  background:var(--blue-g);border:1px solid rgba(29,78,216,.15);
+  border-radius:var(--radius);padding:10px 14px;
+  font-size:12.5px;color:#1e40af;display:flex;gap:8px;align-items:flex-start;
+}
+
+hr.divider{border:none;border-top:1px solid var(--border);margin:4px 0}
+
+/* ─── LOGIN SCREEN ─── */
+#loginScreen{
+  position:fixed;inset:0;z-index:500;
+  display:flex;flex-direction:column;
+  background:var(--bg);
+}
+.login-pb{
+  background:var(--text);color:#fff;
+  padding:8px 20px;display:flex;align-items:center;gap:12px;font-size:12px;flex-wrap:wrap;
+  flex-shrink:0;
+}
+.login-body{
+  flex:1;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;
+}
+.login-left{
+  background:var(--brand);
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:52px 48px;position:relative;overflow:hidden;
+}
+.login-left::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(145deg,rgba(0,0,0,.2) 0%,transparent 60%);
+}
+.login-left::after{
+  content:'';position:absolute;bottom:-80px;right:-80px;
+  width:320px;height:320px;border-radius:50%;background:rgba(255,255,255,.06);
+}
+.ll-top{position:relative;z-index:1}
+.ll-logo{display:flex;align-items:center;gap:12px;margin-bottom:48px}
+.ll-logo-mark{
+  width:40px;height:40px;background:rgba(255,255,255,.2);
+  border:2px solid rgba(255,255,255,.35);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;font-weight:800;color:#fff;letter-spacing:-.5px;
+}
+.ll-logo-name{font-size:16px;font-weight:700;color:#fff;line-height:1.2}
+.ll-logo-tag{font-size:10px;color:rgba(255,255,255,.55);letter-spacing:1px;text-transform:uppercase}
+.ll-headline{
+  font-size:clamp(26px,3.5vw,40px);font-weight:700;color:#fff;
+  line-height:1.15;letter-spacing:-.5px;margin-bottom:14px;
+}
+.ll-sub{font-size:14px;color:rgba(255,255,255,.65);line-height:1.7;max-width:340px}
+.ll-features{margin-top:32px;display:flex;flex-direction:column;gap:10px}
+.ll-feat{display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.8)}
+.ll-feat-icon{
+  width:28px;height:28px;border-radius:6px;background:rgba(255,255,255,.15);
+  display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;
+}
+.ll-bottom{position:relative;z-index:1}
+.ll-powered{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);
+  border-radius:20px;padding:6px 14px;
+  font-size:11px;color:rgba(255,255,255,.75);letter-spacing:.3px;
+}
+.ll-powered-dot{width:5px;height:5px;border-radius:50%;background:#4ade80;box-shadow:0 0 5px #4ade80}
+.login-right{
+  background:var(--surface);
+  display:flex;align-items:center;justify-content:center;
+  padding:40px;overflow-y:auto;
+}
+.login-card{width:100%;max-width:400px}
+.login-mode-tabs{
+  display:flex;gap:0;background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;margin-bottom:28px;
+}
+.lmt{
+  flex:1;padding:9px 14px;font-size:12.5px;font-weight:600;text-align:center;
+  border:none;background:transparent;color:var(--muted);cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.lmt.active{background:var(--surface);color:var(--brand);box-shadow:var(--shadow-sm);border-radius:4px;margin:2px;}
+.login-title{font-size:22px;font-weight:700;color:var(--text);letter-spacing:-.3px;margin-bottom:4px}
+.login-sub{font-size:13px;color:var(--muted);margin-bottom:24px;line-height:1.6}
+.lf-group{margin-bottom:14px}
+.lf-label{
+  font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.lf-label a{font-size:11px;color:var(--brand);text-decoration:none;font-weight:500}
+.lf-label a:hover{text-decoration:underline}
+.lf-input{
+  width:100%;height:40px;border:1.5px solid var(--border2);border-radius:var(--radius);
+  padding:0 12px;font-size:13.5px;color:var(--text);background:var(--surface);
+  outline:none;transition:border-color .15s,box-shadow .15s;font-family:var(--sans);
+}
+.lf-input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-muted)}
+.lf-input-wrap{position:relative}
+.lf-input-icon{
+  position:absolute;right:11px;top:50%;transform:translateY(-50%);
+  font-size:14px;cursor:pointer;color:var(--dim);user-select:none;
+}
+.login-btn{
+  width:100%;height:42px;border-radius:var(--radius);border:none;
+  background:var(--brand);color:#fff;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;
+  font-family:var(--sans);
+}
+.login-btn:hover{background:var(--brand-dark);transform:translateY(-1px);box-shadow:var(--shadow)}
+.login-btn:active{transform:translateY(0)}
+.login-btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.login-divider{
+  display:flex;align-items:center;gap:10px;margin:18px 0;
+  font-size:11px;color:var(--dim);
+}
+.login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.sso-btn{
+  width:100%;height:42px;border-radius:var(--radius);
+  border:1.5px solid var(--border2);background:var(--surface);
+  color:var(--text2);font-size:13.5px;font-weight:600;
+  cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  font-family:var(--sans);
+}
+.sso-btn:hover{border-color:var(--brand);background:var(--brand-muted);color:var(--brand)}
+.sso-provider-list{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.sso-provider{
+  width:100%;padding:12px 16px;border-radius:var(--radius);
+  border:1.5px solid var(--border2);background:var(--surface);
+  cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;gap:12px;
+  font-family:var(--sans);
+}
+.sso-provider:hover{border-color:var(--brand);background:var(--brand-muted)}
+.sso-provider-logo{
+  width:32px;height:32px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;
+}
+.sso-provider-name{font-size:13.5px;font-weight:600;color:var(--text);text-align:left}
+.sso-provider-desc{font-size:11px;color:var(--muted)}
+.sso-provider-arrow{margin-left:auto;color:var(--dim);font-size:14px}
+.mfa-screen{display:none}
+.mfa-screen.show{display:block}
+.mfa-digits-row{display:flex;gap:8px;justify-content:center;margin:20px 0}
+.mfa-digit{
+  width:48px;height:56px;border:2px solid var(--border2);
+  border-radius:var(--radius);font-size:22px;font-weight:700;
+  text-align:center;color:var(--text);font-family:var(--mono);
+  outline:none;transition:border-color .15s,box-shadow .15s;background:var(--surface);
+}
+.mfa-digit:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-muted)}
+.mfa-timer{text-align:center;font-size:12px;color:var(--muted);margin-bottom:16px;font-family:var(--mono)}
+.mfa-timer span{color:var(--brand);font-weight:600}
+.login-loading{display:flex;flex-direction:column;align-items:center;gap:16px;padding:32px 0;text-align:center}
+.login-spinner{width:40px;height:40px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--brand);animation:lspin .7s linear infinite}
+@keyframes lspin{to{transform:rotate(360deg)}}
+.ls-title{font-size:14px;font-weight:600;color:var(--text)}
+.ls-sub{font-size:12px;color:var(--muted)}
+.sso-redirect{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:18px}
+.sso-rd-steps{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.sso-rd-step{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);padding:6px 0;border-bottom:1px solid var(--border)}
+.sso-rd-step:last-child{border-bottom:none}
+.sso-rd-icon{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+.sso-done{background:var(--green-g);color:var(--green)}
+.sso-active{background:var(--brand-muted);color:var(--brand);animation:pulse2 1s infinite}
+.sso-wait{background:var(--border);color:var(--dim)}
+@keyframes pulse2{0%,100%{opacity:1}50%{opacity:.4}}
+.login-footer{margin-top:24px;text-align:center;font-size:11px;color:var(--dim);line-height:1.8}
+.login-footer a{color:var(--brand);text-decoration:none}
+.login-footer a:hover{text-decoration:underline}
+
+</style>
+</head>
+<body>
+
+
+<!-- ═══════════════════════════════════════
+     LOGIN SCREEN
+═══════════════════════════════════════ -->
+<div id="loginScreen">
+  <div class="login-pb">
+    <span class="pb-label">White Label ·</span>
+    <button class="pb-btn active" onclick="setPartnerLogin('bradesco','#CC0000','#990000','B','Bradesco BaaS',this)">Bradesco BaaS</button>
+    <div class="pb-sep"></div>
+    <button class="pb-btn" onclick="setPartnerLogin('banco-xpto','#005BAA','#004080','X','Banco XPTO',this)">Banco XPTO</button>
+    <button class="pb-btn" onclick="setPartnerLogin('fintech-verde','#166534','#14532D','FV','Fintech Verde',this)">Fintech Verde</button>
+    <button class="pb-btn" onclick="setPartnerLogin('cooperativa','#7C3AED','#6D28D9','CS','Cooperativa Sul',this)">Cooperativa Sul</button>
+    <div class="pb-live"><div class="pb-live-dot"></div>tokens em runtime</div>
+  </div>
+  <div class="login-body">
+    <!-- LEFT branding -->
+    <div class="login-left">
+      <div class="ll-top">
+        <div class="ll-logo">
+          <div class="ll-logo-mark" id="ll-mark">B</div>
+          <div>
+            <div class="ll-logo-name" id="ll-name">Bradesco BaaS</div>
+            <div class="ll-logo-tag">Plataforma de Credito</div>
+          </div>
+        </div>
+        <div class="ll-headline">Portal do<br>Operador de Credito</div>
+        <div class="ll-sub">Plataforma white label para proposta, analise e formalizacao de Capital de Giro para seus clientes PJ.</div>
+        <div class="ll-features">
+          <div class="ll-feat"><div class="ll-feat-icon">&#x26A1;</div>Proposta em menos de 10 minutos</div>
+          <div class="ll-feat"><div class="ll-feat-icon">&#x1F512;</div>Ambiente seguro com MFA e auditoria</div>
+          <div class="ll-feat"><div class="ll-feat-icon">&#x1F4CA;</div>Simulacao e aprovacao em tempo real</div>
+          <div class="ll-feat"><div class="ll-feat-icon">&#x1F4CB;</div>Formalizacao digital integrada</div>
+        </div>
+      </div>
+      <div class="ll-bottom">
+        <div class="ll-powered">
+          <div class="ll-powered-dot"></div>
+          Powered by Bradesco BaaS · Ambiente seguro
+        </div>
+      </div>
+    </div>
+    <!-- RIGHT form -->
+    <div class="login-right">
+      <div class="login-card">
+        <div class="login-mode-tabs">
+          <button class="lmt active" id="tabOwn" onclick="setLoginMode('own')">&#x1F511; Login Proprio</button>
+          <button class="lmt" id="tabSSO" onclick="setLoginMode('sso')">&#x1F3E2; SSO Corporativo</button>
+        </div>
+        <!-- OWN LOGIN -->
+        <div id="modeOwn">
+          <div id="ownCredentials">
+            <div class="login-title">Bem-vindo de volta</div>
+            <div class="login-sub">Acesse o portal com suas credenciais de operador</div>
+            <div class="lf-group">
+              <div class="lf-label">E-mail corporativo</div>
+              <input class="lf-input" id="ownEmail" type="email" placeholder="operador@empresa.com.br" value="mariana.alves@distpaulistana.com.br">
+            </div>
+            <div class="lf-group">
+              <div class="lf-label">
+                Senha
+                <a href="#" onclick="showForgotPassword();return false">Esqueci a senha</a>
+              </div>
+              <div class="lf-input-wrap">
+                <input class="lf-input" id="ownPassword" type="password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" style="padding-right:40px">
+                <span class="lf-input-icon" onclick="togglePassword()">&#x1F441;</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px">
+              <input type="checkbox" id="rememberMe" checked style="accent-color:var(--brand);width:14px;height:14px">
+              <label for="rememberMe" style="font-size:12.5px;color:var(--text2);cursor:pointer">Manter conectado por 8 horas</label>
+            </div>
+            <button class="login-btn" onclick="doOwnLogin()">Entrar no Portal</button>
+            <div class="login-divider">ou autentique via</div>
+            <button class="sso-btn" onclick="setLoginMode('sso')">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect width="20" height="20" rx="4" fill="#0078d4"/><path d="M3 3h6.5v6.5H3V3zm7.5 0H17v6.5h-6.5V3zM3 10.5h6.5V17H3v-6.5zm7.5 0H17V17h-6.5v-6.5z" fill="white"/></svg>
+              Entrar com SSO Corporativo (AD)
+            </button>
+          </div>
+          <!-- MFA -->
+          <div id="ownMFA" class="mfa-screen">
+            <div style="text-align:center;margin-bottom:20px">
+              <div style="font-size:36px;margin-bottom:10px">&#x1F510;</div>
+              <div class="login-title" style="font-size:18px">Verificacao em 2 Fatores</div>
+              <div class="login-sub">Digite o codigo de 6 digitos do seu app autenticador ou SMS</div>
+            </div>
+            <div class="mfa-digits-row">
+              <input class="mfa-digit" maxlength="1" id="d0" oninput="mfaNext(0)" onkeydown="mfaBack(event,0)">
+              <input class="mfa-digit" maxlength="1" id="d1" oninput="mfaNext(1)" onkeydown="mfaBack(event,1)">
+              <input class="mfa-digit" maxlength="1" id="d2" oninput="mfaNext(2)" onkeydown="mfaBack(event,2)">
+              <input class="mfa-digit" maxlength="1" id="d3" oninput="mfaNext(3)" onkeydown="mfaBack(event,3)">
+              <input class="mfa-digit" maxlength="1" id="d4" oninput="mfaNext(4)" onkeydown="mfaBack(event,4)">
+              <input class="mfa-digit" maxlength="1" id="d5" oninput="mfaNext(5)" onkeydown="mfaBack(event,5)">
+            </div>
+            <div class="mfa-timer">Codigo expira em <span id="mfaCountdown">2:58</span></div>
+            <button class="login-btn" id="mfaBtn" onclick="doMFAVerify()" disabled>Verificar codigo</button>
+            <div style="text-align:center;margin-top:12px">
+              <a href="#" onclick="backToCredentials();return false" style="font-size:12px;color:var(--muted);text-decoration:none">&#x2190; Voltar</a>
+              &nbsp;&#xB7;&nbsp;
+              <a href="#" onclick="resendMFA();return false" style="font-size:12px;color:var(--brand);text-decoration:none">Reenviar codigo</a>
+            </div>
+          </div>
+          <!-- Loading -->
+          <div id="ownLoading" class="mfa-screen">
+            <div class="login-loading">
+              <div class="login-spinner"></div>
+              <div class="ls-title">Autenticando...</div>
+              <div class="ls-sub">Validando credenciais e carregando permissoes</div>
+            </div>
+          </div>
+        </div>
+        <!-- SSO LOGIN -->
+        <div id="modeSSO" style="display:none">
+          <div id="ssoSelect">
+            <div class="login-title">SSO Corporativo</div>
+            <div class="login-sub">Selecione o provedor de identidade configurado pela sua organizacao</div>
+            <div class="sso-provider-list">
+              <button class="sso-provider" onclick="doSSOLogin('microsoft','Azure AD','&#x1F3E2;')">
+                <div class="sso-provider-logo" style="background:#f3f4f6">
+                  <svg width="20" height="20" viewBox="0 0 20 20"><rect width="9.5" height="9.5" fill="#f25022"/><rect x="10.5" width="9.5" height="9.5" fill="#7fba00"/><rect y="10.5" width="9.5" height="9.5" fill="#00a4ef"/><rect x="10.5" y="10.5" width="9.5" height="9.5" fill="#ffb900"/></svg>
+                </div>
+                <div>
+                  <div class="sso-provider-name">Microsoft Azure AD</div>
+                  <div class="sso-provider-desc">Microsoft Entra ID · Conta corporativa</div>
+                </div>
+                <span class="sso-provider-arrow">&#x2192;</span>
+              </button>
+              <button class="sso-provider" onclick="doSSOLogin('google','Google Workspace','&#x1F4E7;')">
+                <div class="sso-provider-logo" style="background:#f3f4f6">
+                  <svg width="20" height="20" viewBox="0 0 20 20"><path d="M19.6 10.23c0-.68-.06-1.36-.17-2H10v3.79h5.4a4.6 4.6 0 01-2 3.02v2.5h3.23c1.9-1.74 2.97-4.32 2.97-7.31z" fill="#4285f4"/><path d="M10 20c2.7 0 4.97-.9 6.63-2.45l-3.23-2.5c-.9.6-2.04.96-3.4.96-2.6 0-4.82-1.77-5.61-4.14H1.07v2.58A10 10 0 0010 20z" fill="#34a853"/><path d="M4.39 11.87A5.98 5.98 0 014.1 10c0-.65.11-1.29.29-1.87V5.55H1.07A10 10 0 000 10c0 1.61.38 3.14 1.07 4.45l3.32-2.58z" fill="#fbbc04"/><path d="M10 3.96c1.47 0 2.78.5 3.82 1.5l2.86-2.86A9.96 9.96 0 0010 0 10 10 0 001.07 5.55l3.32 2.58C5.18 5.73 7.4 3.96 10 3.96z" fill="#ea4335"/></svg>
+                </div>
+                <div>
+                  <div class="sso-provider-name">Google Workspace</div>
+                  <div class="sso-provider-desc">G Suite · Conta Google corporativa</div>
+                </div>
+                <span class="sso-provider-arrow">&#x2192;</span>
+              </button>
+              <button class="sso-provider" onclick="doSSOLogin('okta','Okta','&#x1F511;')">
+                <div class="sso-provider-logo" style="background:#f3f4f6;font-size:13px;font-weight:800;color:#007dc1;display:flex;align-items:center;justify-content:center">Ok</div>
+                <div>
+                  <div class="sso-provider-name">Okta Identity</div>
+                  <div class="sso-provider-desc">SAML 2.0 / OIDC · Configurado pelo TI corporativo</div>
+                </div>
+                <span class="sso-provider-arrow">&#x2192;</span>
+              </button>
+              <button class="sso-provider" onclick="doSSOLogin('adfs','Active Directory ADFS','&#x1F5A5;')">
+                <div class="sso-provider-logo" style="background:#f3f4f6;font-size:11px;font-weight:700;color:#555;display:flex;align-items:center;justify-content:center">AD</div>
+                <div>
+                  <div class="sso-provider-name">Active Directory (ADFS)</div>
+                  <div class="sso-provider-desc">On-premises · Windows Server AD Federation</div>
+                </div>
+                <span class="sso-provider-arrow">&#x2192;</span>
+              </button>
+            </div>
+            <div class="login-divider">ou</div>
+            <button class="sso-btn" onclick="setLoginMode('own')">&#x1F511; Usar login e senha proprio</button>
+            <div style="margin-top:16px;background:var(--blue-g);border:1px solid rgba(29,78,216,.15);border-radius:var(--radius);padding:10px 14px;font-size:12px;color:#1e40af;display:flex;gap:8px">
+              <span>&#x2139;&#xFE0F;</span>
+              <span>Nao encontrou seu provedor? Entre em contato com o suporte para configurar integracao SAML 2.0 ou OIDC personalizada.</span>
+            </div>
+          </div>
+          <!-- SSO redirect -->
+          <div id="ssoRedirect" style="display:none">
+            <div style="text-align:center;margin-bottom:18px">
+              <div style="font-size:36px;margin-bottom:8px" id="ssoProviderIcon">&#x1F3E2;</div>
+              <div class="login-title" style="font-size:17px" id="ssoProviderTitle">Redirecionando...</div>
+              <div class="login-sub">Voce sera autenticado pelo servidor de identidade da sua organizacao</div>
+            </div>
+            <div class="sso-redirect">
+              <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Fluxo de autenticacao</div>
+              <div class="sso-rd-steps">
+                <div class="sso-rd-step"><div class="sso-rd-icon sso-done">&#x2713;</div><span>Redirecionamento para IdP corporativo</span></div>
+                <div class="sso-rd-step"><div class="sso-rd-icon sso-active" id="sso-step2-icon">&#x21BB;</div><span id="sso-step2-label">Autenticando no provedor...</span></div>
+                <div class="sso-rd-step"><div class="sso-rd-icon sso-wait" id="sso-step3-icon">&#x25CB;</div><span>Token Exchange (SAML &#x2192; UCT)</span></div>
+                <div class="sso-rd-step"><div class="sso-rd-icon sso-wait" id="sso-step4-icon">&#x25CB;</div><span>Carregando permissoes e perfil</span></div>
+              </div>
+            </div>
+            <div class="login-spinner" style="margin:0 auto;width:28px;height:28px;border-width:2.5px"></div>
+            <div style="text-align:center;margin-top:12px;font-size:12px;color:var(--muted)">
+              <a href="#" onclick="cancelSSO();return false" style="color:var(--brand);text-decoration:none">Cancelar e voltar</a>
+            </div>
+          </div>
+        </div>
+        <div class="login-footer">
+          Ambiente protegido &middot; TLS 1.3 &middot; MFA obrigatorio para operacoes<br>
+          <a href="#">Politica de Privacidade</a> &middot; <a href="#">Termos de Uso</a> &middot; <a href="#">Suporte</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- ═══════════════════════════════════════ -->
+
+
+<!-- PARTNER THEME DEMO BAR -->
+<div class="partner-bar" id="partnerBar">
+  <span class="pb-label">White Label ·</span>
+  <button class="pb-btn active" onclick="setPartner('bradesco','#CC0000','#990000')">Bradesco BaaS (padrão)</button>
+  <div class="pb-sep"></div>
+  <button class="pb-btn" onclick="setPartner('banco-xpto','#005BAA','#004080')">Banco XPTO</button>
+  <button class="pb-btn" onclick="setPartner('fintech-verde','#166534','#14532D')">Fintech Verde</button>
+  <button class="pb-btn" onclick="setPartner('cooperativa','#7C3AED','#6D28D9')">Cooperativa Sul</button>
+  <div class="pb-live">
+    <div class="pb-live-dot"></div>
+    tokens injetados em runtime
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="topbar-logo-mark" id="logoMark">B</div>
+    <div>
+      <div class="topbar-logo-name" id="logoName">Bradesco BaaS</div>
+      <div class="topbar-logo-tag">Plataforma de Crédito</div>
+    </div>
+  </div>
+  <div class="topbar-breadcrumb">
+    <span>Crédito</span>
+    <span class="tbc-sep">›</span>
+    <span>Capital de Giro</span>
+    <span class="tbc-sep">›</span>
+    <span class="tbc-current">Nova Proposta</span>
+  </div>
+  <div class="topbar-spacer"></div>
+  <div class="topbar-operator">
+    <div class="to-avatar">MA</div>
+    <div>
+      <div class="to-name">Mariana Alves</div>
+      <div class="to-role">Gerente Comercial</div>
+    </div>
+  </div>
+  <div class="powered">
+    <div class="powered-dot"></div>
+    Powered by Bradesco BaaS
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:20%"></div></div>
+
+<!-- MAIN LAYOUT -->
+<div class="layout">
+
+  <!-- STEPS SIDEBAR -->
+  <div class="steps-sidebar">
+    <div class="steps-header">
+      <div class="steps-header-label">Capital de Giro</div>
+      <div class="steps-header-title">Nova Proposta</div>
+      <div class="steps-header-sub">Para cliente pessoa jurídica</div>
+    </div>
+
+    <div class="step-item done" onclick="goStep(1)" id="step1">
+      <div class="step-num">✓</div>
+      <div class="step-info">
+        <div class="step-name">Dados do Cliente</div>
+        <div class="step-sub">CNPJ + consulta cadastral</div>
+      </div>
+      <span class="step-check">✓</span>
+    </div>
+    <div class="step-item active" onclick="goStep(2)" id="step2">
+      <div class="step-num">2</div>
+      <div class="step-info">
+        <div class="step-name">Simulação</div>
+        <div class="step-sub">Valor, prazo e condições</div>
+      </div>
+      <span class="step-check">✓</span>
+    </div>
+    <div class="step-item" onclick="goStep(3)" id="step3">
+      <div class="step-num">3</div>
+      <div class="step-info">
+        <div class="step-name">Garantias</div>
+        <div class="step-sub">Avalistas e colaterais</div>
+      </div>
+      <span class="step-check">✓</span>
+    </div>
+    <div class="step-item" onclick="goStep(4)" id="step4">
+      <div class="step-num">4</div>
+      <div class="step-info">
+        <div class="step-name">Documentação</div>
+        <div class="step-sub">Docs obrigatórios</div>
+      </div>
+      <span class="step-check">✓</span>
+    </div>
+    <div class="steps-divider"></div>
+    <div class="step-item" onclick="goStep(5)" id="step5">
+      <div class="step-num">5</div>
+      <div class="step-info">
+        <div class="step-name">Revisão & Envio</div>
+        <div class="step-sub">Proposta para análise</div>
+      </div>
+      <span class="step-check">✓</span>
+    </div>
+
+    <div style="flex:1"></div>
+    <div style="padding:12px 16px;border-top:1px solid var(--border)">
+      <div style="font-size:10px;color:var(--dim);margin-bottom:6px">Proposta em rascunho</div>
+      <div style="font-family:var(--mono);font-size:11px;font-weight:600;color:var(--muted)">#PROP-2026-08341</div>
+      <div style="font-size:10px;color:var(--dim);margin-top:3px">Salvo 14:23 · 18 Jun 2026</div>
+    </div>
+  </div>
+
+  <!-- CENTER: MAIN CONTENT -->
+  <div class="main" id="mainContent">
+
+    <!-- ─── STEP 1: DADOS DO CLIENTE ─── -->
+    <div class="step-panel" id="panel1">
+      <div class="sec-hdr">
+        <div class="sec-hdr-left">
+          <div class="sec-tag">Etapa 1 de 5</div>
+          <div class="sec-title">Dados do Cliente</div>
+          <div class="sec-desc">Identifique o tomador do crédito e consulte o cadastro</div>
+        </div>
+        <span class="sec-badge">Etapa concluída ✓</span>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">Consulta Cadastral</div>
+          <span class="chip chip-green">✓ Cadastro Ativo</span>
+        </div>
+        <div class="card-body">
+          <div style="margin-bottom:14px">
+            <div class="field-label" style="margin-bottom:6px">CNPJ do Tomador <span class="field-required">*</span></div>
+            <div class="client-lookup">
+              <div class="cl-input-row">
+                <span class="cl-prefix">CNPJ</span>
+                <input class="cl-input" value="12.345.678/0001-99" id="cnpjInput" placeholder="00.000.000/0000-00">
+                <button class="cl-btn">🔍 Consultar</button>
+              </div>
+              <div class="client-result" id="clientResult" style="display:flex">
+                <div class="cr-icon">🏢</div>
+                <div class="cr-body">
+                  <div class="cr-name">Distribuidora Paulistana Ltda.</div>
+                  <div class="cr-meta">CNPJ 12.345.678/0001-99 · Ativa desde 2009 · SP</div>
+                  <div style="font-size:11px;color:var(--muted);margin-top:2px">Atacado de alimentos · 38 funcionários · Faturamento R$ 4,2M/ano</div>
+                </div>
+                <div class="cr-score">
+                  <div class="cr-score-val text-green">A+</div>
+                  <div class="cr-score-lbl">Rating interno</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <div class="field-label">Representante Legal <span class="field-required">*</span></div>
+              <input class="field-input" value="Carlos Henrique Souza">
+            </div>
+            <div class="field">
+              <div class="field-label">CPF do Representante <span class="field-required">*</span></div>
+              <input class="field-input" value="523.841.290-07" style="font-family:var(--mono)">
+            </div>
+            <div class="field">
+              <div class="field-label">E-mail para proposta <span class="field-required">*</span></div>
+              <input class="field-input" value="carlos@distribpaulista.com.br" type="email">
+            </div>
+            <div class="field">
+              <div class="field-label">Telefone <span class="field-required">*</span></div>
+              <input class="field-input" value="(11) 98847-2310">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-header-title">Finalidade do Crédito</div></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="field">
+              <div class="field-label">Destino dos Recursos <span class="field-required">*</span></div>
+              <select class="field-select">
+                <option selected>Capital de giro operacional</option>
+                <option>Compra de estoque</option>
+                <option>Pagamento de fornecedores</option>
+                <option>Expansão operacional</option>
+                <option>Folha de pagamento</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-label">Urgência</div>
+              <select class="field-select">
+                <option>Normal (5–7 dias úteis)</option>
+                <option selected>Rápido (2–3 dias úteis)</option>
+                <option>Urgente (24h) — taxa adicional</option>
+              </select>
+            </div>
+            <div class="field form-full">
+              <div class="field-label">Observações para Análise</div>
+              <textarea class="field-input" style="height:60px;resize:none;padding-top:8px">Cliente há 3 anos na carteira. Bom histórico de pagamentos. Solicita capital para compra antecipada de estoque de Natal.</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── STEP 2: SIMULAÇÃO ─── -->
+    <div class="step-panel active" id="panel2">
+      <div class="sec-hdr">
+        <div class="sec-hdr-left">
+          <div class="sec-tag">Etapa 2 de 5</div>
+          <div class="sec-title">Simulação de Crédito</div>
+          <div class="sec-desc">Configure as condições do Capital de Giro para Distribuidora Paulistana</div>
+        </div>
+        <span class="sec-badge chip-amber" style="background:var(--amber-g);color:var(--amber);border:1px solid rgba(180,83,9,.2);padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600">Em configuração</span>
+      </div>
+
+      <div class="info-box">
+        <span>ℹ️</span>
+        <span>Limite pré-aprovado para este CNPJ: <strong>R$ 280.000</strong>. Rating A+ · Score de Risco: 82/100. Últimos 12 meses sem ocorrências no SERASA.</span>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">Configuração da Operação</div>
+          <div class="card-header-sub">Ajuste os parâmetros e veja o resultado em tempo real</div>
+        </div>
+        <div class="simulator">
+          <div class="sim-left">
+
+            <div class="sim-field">
+              <div class="sim-label">
+                Valor do Crédito
+                <span class="sim-label-val" id="valorLabel">R$ 150.000</span>
+              </div>
+              <input type="range" class="sim-slider" id="valorSlider" min="10000" max="280000" value="150000" step="5000" oninput="updateSim()">
+              <div class="sim-slider-range"><span>R$ 10.000</span><span>R$ 280.000</span></div>
+            </div>
+
+            <div class="sim-field">
+              <div class="sim-label">
+                Prazo de Pagamento
+                <span class="sim-label-val" id="prazoLabel">18 meses</span>
+              </div>
+              <div class="sim-toggle-group" id="prazoGroup">
+                <button class="sim-toggle" onclick="setPrazo(6)">6x</button>
+                <button class="sim-toggle" onclick="setPrazo(12)">12x</button>
+                <button class="sim-toggle active" onclick="setPrazo(18)">18x</button>
+                <button class="sim-toggle" onclick="setPrazo(24)">24x</button>
+                <button class="sim-toggle" onclick="setPrazo(36)">36x</button>
+              </div>
+            </div>
+
+            <div class="sim-field">
+              <div class="sim-label">
+                Carência
+                <span class="sim-label-val" id="carenciaLabel">30 dias</span>
+              </div>
+              <div class="sim-toggle-group">
+                <button class="sim-toggle active" onclick="setCarencia(30,'30 dias',this)">30d</button>
+                <button class="sim-toggle" onclick="setCarencia(60,'60 dias',this)">60d</button>
+                <button class="sim-toggle" onclick="setCarencia(90,'90 dias',this)">90d</button>
+                <button class="sim-toggle" onclick="setCarencia(0,'Sem carência',this)">Sem</button>
+              </div>
+            </div>
+
+            <div class="sim-field">
+              <div class="sim-label">Modalidade de Taxa</div>
+              <div class="sim-toggle-group">
+                <button class="sim-toggle active" onclick="setModalidade('pre',this)">Pré-fixada</button>
+                <button class="sim-toggle" onclick="setModalidade('pos',this)">CDI + spread</button>
+              </div>
+            </div>
+
+            <div class="sim-field">
+              <div class="sim-label">Conta de Crédito</div>
+              <div class="sim-toggle-group">
+                <button class="sim-toggle active">Conta parceiro</button>
+                <button class="sim-toggle">Conta Bradesco</button>
+              </div>
+            </div>
+
+            <hr class="divider" style="margin:12px 0">
+
+            <div class="risk-gauge">
+              <div class="rg-label">
+                Régua de Risco da Operação
+                <span id="riskLabel" class="chip chip-green" style="font-size:10px">Baixo Risco</span>
+              </div>
+              <div class="rg-track">
+                <div class="rg-needle" id="riskNeedle" style="left:20%"></div>
+              </div>
+              <div class="rg-labels">
+                <span>Baixo</span><span>Moderado</span><span>Elevado</span><span>Crítico</span>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="sim-divider"></div>
+
+          <div class="sim-right">
+            <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Resultado da Simulação</div>
+
+            <div class="result-card">
+              <div class="rc-head">
+                <span>Capital de Giro · Pré-fixado</span>
+                <span id="rcModalidade" style="font-size:11px;opacity:.8">Pré-fixado</span>
+              </div>
+              <div class="rc-body">
+                <div class="rc-row">
+                  <span class="rc-key">Valor solicitado</span>
+                  <span class="rc-val highlight" id="rc_valor">R$ 150.000</span>
+                </div>
+                <div class="rc-row">
+                  <span class="rc-key">Taxa mensal</span>
+                  <span class="rc-val" id="rc_taxa">1,29% a.m.</span>
+                </div>
+                <div class="rc-row">
+                  <span class="rc-key">Taxa anual efetiva</span>
+                  <span class="rc-val" id="rc_taxaAnual">16,61% a.a.</span>
+                </div>
+                <div class="rc-row">
+                  <span class="rc-key">Prazo</span>
+                  <span class="rc-val" id="rc_prazo">18 meses</span>
+                </div>
+                <div class="rc-row">
+                  <span class="rc-key">Carência</span>
+                  <span class="rc-val" id="rc_carencia">30 dias</span>
+                </div>
+                <div class="rc-row">
+                  <span class="rc-key">Parcela mensal</span>
+                  <span class="rc-val highlight" id="rc_parcela">R$ 9.284</span>
+                </div>
+                <div class="rc-row">
+                  <span class="rc-key">Total de juros</span>
+                  <span class="rc-val" id="rc_juros">R$ 17.112</span>
+                </div>
+                <div class="rc-row">
+                  <span class="rc-key">CET (Custo Efetivo Total)</span>
+                  <span class="rc-val" id="rc_cet">18,4% a.a.</span>
+                </div>
+                <div class="rc-row">
+                  <span class="rc-key">1ª Parcela em</span>
+                  <span class="rc-val green" id="rc_primeira">18/07/2026</span>
+                </div>
+              </div>
+            </div>
+
+            <button class="sim-approve-btn" onclick="nextStep()">
+              Avançar com esta simulação →
+            </button>
+            <button class="sim-save-btn" onclick="showToast('Rascunho salvo com sucesso','success')">
+              Salvar rascunho
+            </button>
+
+            <div style="margin-top:10px;padding:8px;background:var(--surface2);border-radius:var(--radius);font-size:10.5px;color:var(--muted);text-align:center;border:1px solid var(--border)">
+              Simulação válida por 24h · Sujeita à aprovação de crédito
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── STEP 3: GARANTIAS ─── -->
+    <div class="step-panel" id="panel3">
+      <div class="sec-hdr">
+        <div class="sec-hdr-left">
+          <div class="sec-tag">Etapa 3 de 5</div>
+          <div class="sec-title">Garantias e Avalistas</div>
+          <div class="sec-desc">Para o valor solicitado (R$ 150.000) é necessário ao menos um avalista PF</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">Avalistas</div>
+          <div class="card-header-sub">Mínimo: 1 avalista · Cobertura mínima: 100% do valor</div>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+            <div class="guarantor-card added">
+              <span style="font-size:20px">👤</span>
+              <div style="flex:1">
+                <div style="font-size:13px;font-weight:600;color:var(--text)">Carlos Henrique Souza</div>
+                <div style="font-size:11px;color:var(--muted);font-family:var(--mono)">CPF 523.841.290-07 · Sócio-administrador</div>
+                <div style="font-size:11px;color:var(--green);margin-top:2px">✓ CPF consultado · Score 740 · Sem restrições</div>
+              </div>
+              <span class="chip chip-green">Aprovado</span>
+            </div>
+            <div class="guarantor-card" id="addGuarantor" onclick="addSecondGuarantor()">
+              <span style="font-size:20px;opacity:.4">➕</span>
+              <div>
+                <div style="font-size:13px;font-weight:500;color:var(--muted)">Adicionar avalista adicional</div>
+                <div style="font-size:11px;color:var(--dim)">Opcional · Pode reduzir a taxa final</div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="divider" style="margin-bottom:14px">
+          <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:10px">Garantia Real (opcional)</div>
+          <div class="form-grid">
+            <div class="field">
+              <div class="field-label">Tipo de Garantia Real</div>
+              <select class="field-select">
+                <option>Nenhuma (avalista suficiente)</option>
+                <option>Imóvel</option>
+                <option>Veículo</option>
+                <option>Duplicatas/Recebíveis</option>
+                <option>Equipamentos</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-label">Valor Estimado da Garantia</div>
+              <input class="field-input" placeholder="R$ 0,00" style="font-family:var(--mono)">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-header-title">Conta para Crédito</div></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="field">
+              <div class="field-label">Banco <span class="field-required">*</span></div>
+              <select class="field-select">
+                <option selected>Banco via parceiro (padrão)</option>
+                <option>Bradesco (237)</option>
+                <option>Outro banco — TED</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-label">Agência / Conta</div>
+              <input class="field-input" placeholder="0000 / 00000-0" style="font-family:var(--mono)" value="0042 / 58321-4">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── STEP 4: DOCUMENTAÇÃO ─── -->
+    <div class="step-panel" id="panel4">
+      <div class="sec-hdr">
+        <div class="sec-hdr-left">
+          <div class="sec-tag">Etapa 4 de 5</div>
+          <div class="sec-title">Documentação</div>
+          <div class="sec-desc">Anexe os documentos obrigatórios. Formatos aceitos: PDF, JPG, PNG (máx. 10MB/arquivo)</div>
+        </div>
+        <span class="sec-badge" style="background:var(--amber-g);color:var(--amber);border:1px solid rgba(180,83,9,.2);padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600">3 de 5 enviados</span>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">Documentos da Empresa</div>
+        </div>
+        <div class="card-body">
+          <div class="doc-list">
+            <div class="doc-item">
+              <div class="doc-icon">📋</div>
+              <div class="doc-name">Contrato Social / Estatuto (última alteração)</div>
+              <span class="doc-status ds-ok">✓ Enviado</span>
+              <button class="doc-upload uploaded">Ver arquivo</button>
+            </div>
+            <div class="doc-item">
+              <div class="doc-icon">📊</div>
+              <div class="doc-name">Balanço Patrimonial (últimos 2 anos)</div>
+              <span class="doc-status ds-ok">✓ Enviado</span>
+              <button class="doc-upload uploaded">Ver arquivo</button>
+            </div>
+            <div class="doc-item">
+              <div class="doc-icon">💰</div>
+              <div class="doc-name">Faturamento (extrato bancário 6 meses)</div>
+              <span class="doc-status ds-required">Obrigatório</span>
+              <button class="doc-upload" onclick="simulateUpload(this,'faturamento')">+ Anexar</button>
+            </div>
+            <div class="doc-item">
+              <div class="doc-icon">📄</div>
+              <div class="doc-name">Declaração de IR Pessoa Jurídica</div>
+              <span class="doc-status ds-ok">✓ Enviado</span>
+              <button class="doc-upload uploaded">Ver arquivo</button>
+            </div>
+            <div class="doc-item">
+              <div class="doc-icon">🏛️</div>
+              <div class="doc-name">Certidão Negativa de Débitos Federais</div>
+              <span class="doc-status ds-required">Obrigatório</span>
+              <button class="doc-upload" onclick="simulateUpload(this,'cnd')">+ Anexar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-header-title">Documentos do Avalista — Carlos H. Souza</div></div>
+        <div class="card-body">
+          <div class="doc-list">
+            <div class="doc-item">
+              <div class="doc-icon">🪪</div>
+              <div class="doc-name">RG ou CNH (frente e verso)</div>
+              <span class="doc-status ds-ok">✓ Enviado</span>
+              <button class="doc-upload uploaded">Ver arquivo</button>
+            </div>
+            <div class="doc-item">
+              <div class="doc-icon">📄</div>
+              <div class="doc-name">Comprovante de Renda — IR Pessoa Física</div>
+              <span class="doc-status ds-required">Obrigatório</span>
+              <button class="doc-upload" onclick="simulateUpload(this,'ir-pf')">+ Anexar</button>
+            </div>
+            <div class="doc-item">
+              <div class="doc-icon">🏠</div>
+              <div class="doc-name">Comprovante de Residência (últimos 3 meses)</div>
+              <span class="doc-status ds-optional">Opcional</span>
+              <button class="doc-upload" onclick="simulateUpload(this,'compend')">+ Anexar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── STEP 5: REVISÃO ─── -->
+    <div class="step-panel" id="panel5">
+      <div class="sec-hdr">
+        <div class="sec-hdr-left">
+          <div class="sec-tag">Etapa 5 de 5</div>
+          <div class="sec-title">Revisão e Envio</div>
+          <div class="sec-desc">Confirme os dados da proposta antes de enviar para análise de crédito</div>
+        </div>
+        <span class="sec-badge" style="background:var(--green-g);color:var(--green);border:1px solid rgba(5,150,105,.2);padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600">✓ Pronta para envio</span>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-card">
+          <div class="sc-label">Tomador</div>
+          <div class="sc-val" style="font-size:16px;font-family:var(--sans)">Distribuidora Paulistana</div>
+          <div class="sc-sub">CNPJ 12.345.678/0001-99 · Rating A+</div>
+        </div>
+        <div class="summary-card">
+          <div class="sc-label">Valor Aprovado</div>
+          <div class="sc-val" id="sv_valor" style="color:var(--brand)">R$ 150.000</div>
+          <div class="sc-sub">Capital de Giro · Pré-fixado</div>
+        </div>
+        <div class="summary-card">
+          <div class="sc-label">Parcela Mensal</div>
+          <div class="sc-val" id="sv_parcela">R$ 9.284</div>
+          <div class="sc-sub" id="sv_prazo">18x · Início 18/07/2026</div>
+        </div>
+        <div class="summary-card">
+          <div class="sc-label">Taxa / CET</div>
+          <div class="sc-val" id="sv_taxa" style="font-size:15px">1,29% a.m. / 18,4% a.a.</div>
+          <div class="sc-sub">Com 30 dias de carência</div>
+        </div>
+      </div>
+
+      <div class="summary-timeline">
+        <div class="tl-title">Próximos passos após o envio</div>
+        <div class="tl-items">
+          <div class="tl-item">
+            <div class="tl-dot brand">→</div>
+            <div class="tl-info">
+              <div class="tl-name">Proposta enviada para análise</div>
+              <div class="tl-sub">Agora · equipe de crédito recebe notificação</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot pending">○</div>
+            <div class="tl-info">
+              <div class="tl-name">Análise de crédito</div>
+              <div class="tl-sub">Prazo: até 2 dias úteis (modalidade Rápido)</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot pending">○</div>
+            <div class="tl-info">
+              <div class="tl-name">Aprovação e contrato digital</div>
+              <div class="tl-sub">Cliente assina via e-mail/WhatsApp</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot pending">○</div>
+            <div class="tl-info">
+              <div class="tl-name">Liberação do crédito</div>
+              <div class="tl-sub">Crédito na conta em até 24h após assinatura</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <input type="checkbox" id="confirmCheck" style="margin-top:2px;accent-color:var(--brand);width:14px;height:14px" onchange="checkConfirm()">
+            <label for="confirmCheck" style="font-size:13px;color:var(--text2);cursor:pointer;line-height:1.6">
+              Confirmo que as informações prestadas são verdadeiras e que o cliente foi informado sobre as condições da operação, taxas e encargos, conforme exigido pela Resolução CMN 4.676/2018 e normas do Banco Central do Brasil.
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+
+    <div class="rp-section">
+      <div class="rp-title">Cliente</div>
+      <div class="rp-client-card">
+        <div class="rcc-name">Distribuidora Paulistana</div>
+        <div class="rcc-cnpj">12.345.678/0001-99</div>
+        <div class="rcc-score">
+          <span style="font-size:10px;color:var(--muted)">Score</span>
+          <div class="rcs-bar"><div class="rcs-fill" style="background-position:-82% 0"></div></div>
+          <span class="rcs-val text-green">82</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="rp-divider"></div>
+
+    <div class="rp-section">
+      <div class="rp-title">Proposta atual</div>
+      <div class="rp-metric"><span class="rpm-label">Valor</span><span class="rpm-val brand" id="rp_valor">R$ 150.000</span></div>
+      <div class="rp-metric"><span class="rpm-label">Prazo</span><span class="rpm-val" id="rp_prazo">18 meses</span></div>
+      <div class="rp-metric"><span class="rpm-label">Taxa</span><span class="rpm-val" id="rp_taxa">1,29% a.m.</span></div>
+      <div class="rp-metric"><span class="rpm-label">Parcela</span><span class="rpm-val" id="rp_parcela">R$ 9.284</span></div>
+      <div class="rp-metric"><span class="rpm-label">Carência</span><span class="rpm-val" id="rp_carencia">30 dias</span></div>
+    </div>
+
+    <div class="rp-divider"></div>
+
+    <div class="rp-section">
+      <div class="rp-title">Status</div>
+      <div class="rp-status-badge rsb-analysis" id="rpStatus">Em configuração</div>
+    </div>
+
+    <div class="rp-divider"></div>
+
+    <div class="rp-section">
+      <div class="rp-title">Documentos</div>
+      <div class="rp-metric"><span class="rpm-label">Enviados</span><span class="rpm-val text-green" id="rp_docs">5 / 8</span></div>
+      <div class="rp-metric"><span class="rpm-label">Pendentes</span><span class="rpm-val text-amber" id="rp_pending">3 obrigatórios</span></div>
+    </div>
+
+    <div style="flex:1"></div>
+
+    <div style="font-size:10px;color:var(--dim);text-align:center;padding-top:8px;border-top:1px solid var(--border)">
+      Operador: Mariana Alves<br>
+      #PROP-2026-08341
+    </div>
+  </div>
+
+</div><!-- /layout -->
+
+<!-- ACTION BAR -->
+<div class="action-bar">
+  <button class="ab-back" id="backBtn" onclick="prevStep()">← Voltar</button>
+  <div class="ab-spacer"></div>
+  <span class="ab-hint" id="abHint">Preencha todos os campos obrigatórios para continuar</span>
+  <button class="ab-next" id="nextBtn" onclick="nextStep()">
+    <span id="nextBtnLabel">Continuar → Garantias</span>
+  </button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Confirmar envio</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ─────────────────────────────────────
+let currentStep = 2;
+let prazo = 18;
+let carencia = 30;
+let modalidade = 'pre';
+let confirmChecked = false;
+
+// ── PARTNER THEME ─────────────────────────────
+const partners = {
+  'bradesco':    {name:'Bradesco BaaS',    mark:'B', brand:'#CC0000', dark:'#990000'},
+  'banco-xpto':  {name:'Banco XPTO',       mark:'X', brand:'#005BAA', dark:'#004080'},
+  'fintech-verde':{name:'Fintech Verde',   mark:'FV',brand:'#166534', dark:'#14532D'},
+  'cooperativa': {name:'Cooperativa Sul',  mark:'CS',brand:'#7C3AED', dark:'#6D28D9'},
+};
+
+function setPartner(id, brand, dark) {
+  const p = partners[id];
+  const r = document.documentElement;
+  r.style.setProperty('--brand', brand);
+  r.style.setProperty('--brand-dark', dark);
+  r.style.setProperty('--brand-muted', hexToRgba(brand, .08));
+  r.style.setProperty('--brand-border', hexToRgba(brand, .22));
+  document.getElementById('logoMark').textContent = p.mark;
+  document.getElementById('logoName').textContent = p.name;
+  document.querySelectorAll('.pb-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  showToast('Tema ' + p.name + ' aplicado', 'info');
+}
+
+function hexToRgba(hex, a) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// ── STEP NAVIGATION ───────────────────────────
+function goStep(n) {
+  currentStep = n;
+  renderStep();
+}
+
+function nextStep() {
+  if (currentStep === 5) {
+    if (!confirmChecked) { showToast('Marque a confirmação para continuar','warning'); return; }
+    showSubmitModal();
+    return;
+  }
+  if (currentStep < 5) {
+    if (currentStep > maxStep) maxStep = currentStep;
+    currentStep++;
+    if (currentStep > maxStep) maxStep = currentStep;
+    renderStep();
+  }
+}
+
+function prevStep() {
+  if (currentStep > 1) { currentStep--; renderStep(); }
+}
+
+function markStepDone(n) {
+  const el = document.getElementById('step'+n);
+  if (!el) return;
+  el.classList.remove('active');
+  el.classList.add('done');
+  el.querySelector('.step-num').textContent = '✓';
+}
+
+// Track highest step reached
+let maxStep = 2;
+
+function renderStep() {
+  // track max
+  if (currentStep > maxStep) maxStep = currentStep;
+
+  // panels
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel'+currentStep).classList.add('active');
+
+  // sidebar — restore proper state for every step
+  for (let i = 1; i <= 5; i++) {
+    const el = document.getElementById('step'+i);
+    if (!el) continue;
+    el.classList.remove('active','done');
+    const numEl = el.querySelector('.step-num');
+
+    if (i === currentStep) {
+      el.classList.add('active');
+      numEl.textContent = i;
+    } else if (i < currentStep || i <= maxStep - 1) {
+      el.classList.add('done');
+      numEl.textContent = '✓';
+    } else {
+      numEl.textContent = i;
+    }
+  }
+
+  // progress
+  document.getElementById('progressFill').style.width = (currentStep/5*100)+'%';
+
+  // action bar
+  const hints = {
+    1:'Preencha os dados do cliente e consulte o CNPJ',
+    2:'Configure o valor e prazo da operação',
+    3:'Adicione ao menos um avalista',
+    4:'Envie todos os documentos obrigatórios',
+    5:'Confirme os dados e envie para análise',
+  };
+  const nextLabels = {
+    1:'Continuar → Simulação',
+    2:'Continuar → Garantias',
+    3:'Continuar → Documentação',
+    4:'Continuar → Revisão',
+    5:'Enviar para Análise →',
+  };
+  document.getElementById('abHint').textContent = hints[currentStep];
+  document.getElementById('nextBtnLabel').textContent = nextLabels[currentStep];
+
+  const nb = document.getElementById('nextBtn');
+  if (currentStep === 5) {
+    nb.style.background = 'var(--green)';
+    nb.style.fontSize = '14px';
+  } else {
+    nb.style.background = 'var(--brand)';
+    nb.style.fontSize = '13px';
+  }
+  document.getElementById('backBtn').style.opacity = currentStep === 1 ? '0' : '1';
+  document.getElementById('backBtn').style.pointerEvents = currentStep === 1 ? 'none' : 'auto';
+
+  // update status badge
+  if (currentStep >= 4) {
+    document.getElementById('rpStatus').textContent = 'Documentação';
+    document.getElementById('rpStatus').className = 'rp-status-badge rsb-analysis';
+  }
+  if (currentStep === 5) {
+    document.getElementById('rpStatus').textContent = '✓ Pronta para envio';
+    document.getElementById('rpStatus').className = 'rp-status-badge rsb-ready';
+  }
+
+  window.scrollTo(0, 0);
+}
+
+// ── SIMULATOR ─────────────────────────────────
+function updateSim() {
+  const val = parseInt(document.getElementById('valorSlider').value);
+  const pct = ((val - 10000) / (280000 - 10000)) * 100;
+
+  // update slider gradient
+  document.getElementById('valorSlider').style.setProperty('--pct', pct + '%');
+
+  document.getElementById('valorLabel').textContent = 'R$ ' + val.toLocaleString('pt-BR');
+  document.getElementById('rc_valor').textContent = 'R$ ' + val.toLocaleString('pt-BR');
+
+  // compute taxa based on value + prazo
+  let taxa = 1.29;
+  if (val > 200000) taxa = 1.19;
+  else if (val > 100000) taxa = 1.24;
+  else if (val < 50000) taxa = 1.45;
+  if (prazo <= 6) taxa -= 0.08;
+  if (prazo >= 24) taxa += 0.08;
+  if (modalidade === 'pos') taxa = 0.62; // CDI spread
+
+  const taxaAnual = ((Math.pow(1 + taxa/100, 12) - 1) * 100).toFixed(2);
+  const cet = (parseFloat(taxaAnual) + 1.8).toFixed(1);
+
+  // PMT formula
+  const i = taxa / 100;
+  const n = prazo;
+  const pmt = val * (i * Math.pow(1+i,n)) / (Math.pow(1+i,n) - 1);
+  const totalJuros = (pmt * n) - val;
+
+  const firstDate = new Date();
+  firstDate.setDate(18);
+  firstDate.setMonth(firstDate.getMonth() + (carencia > 0 ? 2 : 1));
+  const dateStr = firstDate.toLocaleDateString('pt-BR');
+
+  // update displays
+  const taxaStr = modalidade === 'pos' ? `CDI + ${(taxa).toFixed(2)}% a.m.` : `${taxa.toFixed(2)}% a.m.`;
+  document.getElementById('rc_taxa').textContent = taxaStr;
+  document.getElementById('rc_taxaAnual').textContent = modalidade === 'pos' ? 'CDI + ' + (taxa*12).toFixed(1) + '% a.a.' : taxaAnual + '% a.a.';
+  document.getElementById('rc_prazo').textContent = prazo + ' meses';
+  document.getElementById('rc_carencia').textContent = carencia === 0 ? 'Sem carência' : carencia + ' dias';
+  document.getElementById('rc_parcela').textContent = 'R$ ' + Math.round(pmt).toLocaleString('pt-BR');
+  document.getElementById('rc_juros').textContent = 'R$ ' + Math.round(totalJuros).toLocaleString('pt-BR');
+  document.getElementById('rc_cet').textContent = cet + '% a.a.';
+  document.getElementById('rc_primeira').textContent = dateStr;
+  document.getElementById('rcModalidade').textContent = modalidade === 'pre' ? 'Pré-fixado' : 'CDI + Spread';
+
+  // right panel
+  document.getElementById('rp_valor').textContent = 'R$ ' + val.toLocaleString('pt-BR');
+  document.getElementById('rp_prazo').textContent = prazo + ' meses';
+  document.getElementById('rp_taxa').textContent = taxa.toFixed(2) + '% a.m.';
+  document.getElementById('rp_parcela').textContent = 'R$ ' + Math.round(pmt).toLocaleString('pt-BR');
+  document.getElementById('rp_carencia').textContent = carencia === 0 ? 'Sem' : carencia + 'd';
+
+  // step 5 summary
+  document.getElementById('sv_valor').textContent = 'R$ ' + val.toLocaleString('pt-BR');
+  document.getElementById('sv_parcela').textContent = 'R$ ' + Math.round(pmt).toLocaleString('pt-BR');
+  document.getElementById('sv_prazo').textContent = prazo + 'x · Início ' + dateStr;
+  document.getElementById('sv_taxa').textContent = taxa.toFixed(2) + '% a.m. / ' + cet + '% a.a.';
+
+  // risk gauge
+  const riskScore = Math.min(85, (val/280000)*50 + (prazo/36)*30 + (modalidade === 'pos' ? 5 : 0));
+  const riskPct = riskScore;
+  document.getElementById('riskNeedle').style.left = riskPct + '%';
+
+  let riskLabel, riskClass;
+  if (riskPct < 25) { riskLabel='Baixo Risco'; riskClass='chip-green'; }
+  else if (riskPct < 50) { riskLabel='Risco Moderado'; riskClass='chip-amber'; }
+  else if (riskPct < 75) { riskLabel='Risco Elevado'; riskClass=''; riskClass=''; }
+  else { riskLabel='Risco Crítico'; riskClass=''; }
+
+  const rl = document.getElementById('riskLabel');
+  rl.textContent = riskLabel;
+  rl.className = 'chip ' + (riskPct < 25 ? 'chip-green' : riskPct < 50 ? 'chip-amber' : '');
+  if (riskPct >= 50) { rl.style.background='var(--red-g)'; rl.style.color='var(--red)'; rl.style.border='1px solid rgba(220,38,38,.2)'; }
+  else { rl.style.background=''; rl.style.color=''; rl.style.border=''; }
+}
+
+function setPrazo(p) {
+  prazo = p;
+  document.getElementById('prazoLabel').textContent = p + ' meses';
+  document.querySelectorAll('#prazoGroup .sim-toggle').forEach(b => {
+    b.classList.toggle('active', b.textContent === p+'x');
+  });
+  updateSim();
+}
+
+function setCarencia(c, label, btn) {
+  carencia = c;
+  document.getElementById('carenciaLabel').textContent = label;
+  document.querySelectorAll('.sim-toggle').forEach(b => {
+    if (b.onclick && b.onclick.toString().includes('setCarencia')) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  updateSim();
+}
+
+function setModalidade(m, btn) {
+  modalidade = m;
+  document.querySelectorAll('.sim-toggle').forEach(b => {
+    if (b.onclick && b.onclick.toString().includes('setModalidade')) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  updateSim();
+}
+
+// ── DOCS ──────────────────────────────────────
+let docsCount = 5;
+function simulateUpload(btn, doc) {
+  btn.textContent = '⟳ Enviando...';
+  btn.style.color = 'var(--amber)';
+  setTimeout(() => {
+    btn.textContent = '✓ Enviado';
+    btn.classList.add('uploaded');
+    btn.previousElementSibling.textContent = '✓ Enviado';
+    btn.previousElementSibling.className = 'doc-status ds-ok';
+    docsCount++;
+    const total = docsCount + ' / 8';
+    document.getElementById('rp_docs').textContent = total;
+    const pending = 8 - docsCount;
+    document.getElementById('rp_pending').textContent = pending > 0 ? pending + ' pendentes' : 'Completo ✓';
+    if (pending === 0) document.getElementById('rp_pending').className = 'rpm-val text-green';
+    showToast('Documento enviado com sucesso', 'success');
+  }, 1200);
+}
+
+// ── GUARANTOR ─────────────────────────────────
+function addSecondGuarantor() {
+  showModal(
+    'Adicionar Avalista',
+    `<div class="form-grid" style="gap:12px">
+      <div class="field"><div class="field-label">Nome completo <span class="field-required">*</span></div><input class="field-input" placeholder="Nome do avalista"></div>
+      <div class="field"><div class="field-label">CPF <span class="field-required">*</span></div><input class="field-input" placeholder="000.000.000-00" style="font-family:var(--mono)"></div>
+      <div class="field"><div class="field-label">Relação com a empresa</div><select class="field-select"><option>Sócio</option><option>Cônjuge do sócio</option><option>Fiador externo</option></select></div>
+      <div class="field"><div class="field-label">Participação societária</div><input class="field-input" placeholder="0%" value="0%"></div>
+    </div>`,
+    [
+      {label:'Cancelar', action:'closeModal()', secondary:true},
+      {label:'Adicionar e Consultar CPF →', action:'addGuarantorDone()'},
+    ]
+  );
+}
+function addGuarantorDone() {
+  closeModal();
+  showToast('Segundo avalista adicionado. CPF em consulta...','info');
+  setTimeout(() => showToast('CPF consultado · Score 695 · Aprovado','success'), 2000);
+}
+
+// ── SUBMIT ────────────────────────────────────
+function showSubmitModal() {
+  showModal(
+    'Enviar Proposta para Análise',
+    `<div style="text-align:center;padding:8px 0">
+      <div style="font-size:48px;margin-bottom:12px">📋</div>
+      <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:8px">Distribuidora Paulistana Ltda.</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Capital de Giro · R$ 150.000 · 18x</div>
+      <div style="background:var(--green-g);border:1px solid rgba(5,150,105,.2);border-radius:8px;padding:12px;text-align:left">
+        <div style="font-size:12px;color:var(--green);font-weight:600;margin-bottom:6px">✓ Proposta completa e pronta para análise</div>
+        <div style="font-size:12px;color:var(--muted)">• Dados cadastrais validados<br>• Simulação configurada<br>• Avalista aprovado<br>• 5 de 8 documentos enviados</div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:12px">A equipe de crédito receberá notificação imediata.<br>Prazo de análise: até 2 dias úteis (modalidade Rápido).</div>
+    </div>`,
+    [
+      {label:'Revisar', action:'closeModal()', secondary:true},
+      {label:'Confirmar Envio →', action:'submitProposal()', green:true},
+    ]
+  );
+}
+
+function submitProposal() {
+  closeModal();
+  setTimeout(() => {
+    showToast('🎉 Proposta #PROP-2026-08341 enviada com sucesso!','success');
+  }, 300);
+}
+
+// ── CHECK CONFIRM ─────────────────────────────
+function checkConfirm() {
+  confirmChecked = document.getElementById('confirmCheck').checked;
+  document.getElementById('nextBtn').style.opacity = confirmChecked ? '1' : '0.5';
+}
+
+// ── MODAL ─────────────────────────────────────
+function showModal(title, body, buttons) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = body;
+  const footer = document.getElementById('modalFooter');
+  footer.innerHTML = '';
+  buttons.forEach(b => {
+    const btn = document.createElement('button');
+    btn.textContent = b.label;
+    btn.onclick = new Function(b.action);
+    btn.style.cssText = b.secondary
+      ? 'padding:9px 18px;border-radius:6px;border:1.5px solid var(--border2);background:var(--surface);color:var(--text2);font-size:13px;font-weight:600;cursor:pointer'
+      : `padding:9px 18px;border-radius:6px;border:none;background:${b.green?'var(--green)':'var(--brand)'};color:#fff;font-size:13px;font-weight:700;cursor:pointer`;
+    footer.appendChild(btn);
+  });
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
+
+// ── TOAST ─────────────────────────────────────
+let toastTimer;
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent = (type==='success'?'✓ ':type==='warning'?'⚠ ':'') + msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ── INIT ──────────────────────────────────────
+
+// ── LOGIN LOGIC ──────────────────────────────────────────────────
+let loginMode = 'own';
+let mfaTimer = null;
+let mfaSeconds = 178;
+let pwVisible = false;
+
+function setLoginMode(mode) {
+  loginMode = mode;
+  document.getElementById('modeOwn').style.display = mode === 'own' ? 'block' : 'none';
+  document.getElementById('modeSSO').style.display = mode === 'sso' ? 'block' : 'none';
+  document.getElementById('tabOwn').classList.toggle('active', mode === 'own');
+  document.getElementById('tabSSO').classList.toggle('active', mode === 'sso');
+}
+
+function togglePassword() {
+  pwVisible = !pwVisible;
+  const inp = document.getElementById('ownPassword');
+  inp.type = pwVisible ? 'text' : 'password';
+}
+
+function showForgotPassword() {
+  document.getElementById('ownCredentials').innerHTML = `
+    <div class="login-title" style="font-size:18px">Recuperar senha</div>
+    <div class="login-sub">Informe seu e-mail para receber o link de redefinicao</div>
+    <div class="lf-group">
+      <div class="lf-label">E-mail corporativo</div>
+      <input class="lf-input" id="fpEmail" type="email" value="mariana.alves@distpaulistana.com.br">
+    </div>
+    <button class="login-btn" onclick="sendResetLink()">Enviar link de redefinicao</button>
+    <div style="text-align:center;margin-top:14px">
+      <a href="#" onclick="location.reload();return false" style="font-size:12px;color:var(--muted);text-decoration:none">Voltar ao login</a>
+    </div>
+  `;
+}
+
+function sendResetLink() {
+  const loginScreen = document.getElementById('loginScreen');
+  loginScreen.querySelector('#modeOwn').innerHTML = `
+    <div style="text-align:center;padding:20px 0">
+      <div style="font-size:48px;margin-bottom:12px">&#x2709;&#xFE0F;</div>
+      <div class="login-title" style="font-size:18px">Link enviado!</div>
+      <div class="login-sub">Verifique seu e-mail corporativo.<br>O link expira em 15 minutos.</div>
+      <button class="login-btn" style="margin-top:20px" onclick="location.reload()">Voltar ao login</button>
+    </div>
+  `;
+}
+
+function doOwnLogin() {
+  const email = document.getElementById('ownEmail').value;
+  const pwd   = document.getElementById('ownPassword').value;
+  if (!email || !pwd) { showToast('Preencha e-mail e senha','warning'); return; }
+
+  // go to MFA
+  document.getElementById('ownCredentials').style.display = 'none';
+  const mfaScreen = document.getElementById('ownMFA');
+  mfaScreen.style.display = 'block';
+  mfaScreen.classList.add('show');
+  document.getElementById('d0').focus();
+  startMFATimer();
+}
+
+function backToCredentials() {
+  document.getElementById('ownCredentials').style.display = 'block';
+  document.getElementById('ownMFA').style.display = 'none';
+  document.getElementById('ownMFA').classList.remove('show');
+  clearInterval(mfaTimer);
+}
+
+function startMFATimer() {
+  mfaSeconds = 178;
+  clearInterval(mfaTimer);
+  mfaTimer = setInterval(() => {
+    mfaSeconds--;
+    const m = Math.floor(mfaSeconds / 60);
+    const s = mfaSeconds % 60;
+    const el = document.getElementById('mfaCountdown');
+    if (el) el.textContent = m + ':' + String(s).padStart(2,'0');
+    if (mfaSeconds <= 0) { clearInterval(mfaTimer); if(el) el.textContent = 'Expirado'; }
+  }, 1000);
+}
+
+function mfaNext(i) {
+  const val = document.getElementById('d'+i).value;
+  if (val && i < 5) document.getElementById('d'+(i+1)).focus();
+  // check if all filled
+  const code = [0,1,2,3,4,5].map(n => document.getElementById('d'+n).value).join('');
+  document.getElementById('mfaBtn').disabled = code.length < 6;
+}
+
+function mfaBack(e, i) {
+  if (e.key === 'Backspace' && !document.getElementById('d'+i).value && i > 0) {
+    document.getElementById('d'+(i-1)).focus();
+  }
+}
+
+function resendMFA() {
+  [0,1,2,3,4,5].forEach(i => { const el = document.getElementById('d'+i); if(el) el.value=''; });
+  document.getElementById('mfaBtn').disabled = true;
+  startMFATimer();
+  showToast('Novo codigo enviado por SMS','info');
+  document.getElementById('d0').focus();
+}
+
+function doMFAVerify() {
+  clearInterval(mfaTimer);
+  document.getElementById('ownMFA').style.display = 'none';
+  const loading = document.getElementById('ownLoading');
+  loading.style.display = 'block';
+  loading.classList.add('show');
+  setTimeout(() => enterApp(), 1800);
+}
+
+function doSSOLogin(provider, name, icon) {
+  document.getElementById('ssoSelect').style.display = 'none';
+  document.getElementById('ssoRedirect').style.display = 'block';
+  const titleMap = {
+    'microsoft': 'Redirecionando para Azure AD...',
+    'google':    'Redirecionando para Google Workspace...',
+    'okta':      'Redirecionando para Okta...',
+    'adfs':      'Redirecionando para ADFS on-premises...',
+  };
+  document.getElementById('ssoProviderTitle').textContent = titleMap[provider] || 'Redirecionando...';
+  document.getElementById('ssoProviderIcon').textContent = icon || '\uD83C\uDFE2';
+
+  const stepLabels = {
+    'microsoft':'Autenticando no Azure AD (Entra ID)...',
+    'google':   'Autenticando no Google Workspace...',
+    'okta':     'Autenticando via Okta OIDC...',
+    'adfs':     'Autenticando via ADFS / SAML 2.0...',
+  };
+  document.getElementById('sso-step2-label').textContent = stepLabels[provider] || 'Autenticando...';
+
+  // Animate SSO steps
+  setTimeout(() => {
+    document.getElementById('sso-step2-icon').className = 'sso-rd-icon sso-done';
+    document.getElementById('sso-step2-icon').textContent = '\u2713';
+    document.getElementById('sso-step3-icon').className = 'sso-rd-icon sso-active';
+    document.getElementById('sso-step3-icon').textContent = '\u21BB';
+  }, 1200);
+  setTimeout(() => {
+    document.getElementById('sso-step3-icon').className = 'sso-rd-icon sso-done';
+    document.getElementById('sso-step3-icon').textContent = '\u2713';
+    document.getElementById('sso-step4-icon').className = 'sso-rd-icon sso-active';
+    document.getElementById('sso-step4-icon').textContent = '\u21BB';
+  }, 2200);
+  setTimeout(() => {
+    document.getElementById('sso-step4-icon').className = 'sso-rd-icon sso-done';
+    document.getElementById('sso-step4-icon').textContent = '\u2713';
+  }, 3200);
+  setTimeout(() => enterApp(), 3800);
+}
+
+function cancelSSO() {
+  document.getElementById('ssoSelect').style.display = 'block';
+  document.getElementById('ssoRedirect').style.display = 'none';
+  [2,3,4].forEach(i => {
+    const el = document.getElementById('sso-step'+i+'-icon');
+    if (el) { el.className = 'sso-rd-icon sso-wait'; el.textContent = '\u25CB'; }
+  });
+}
+
+function enterApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  showToast('Login realizado com sucesso! Bem-vinda, Mariana.', 'success');
+}
+
+function setPartnerLogin(id, brand, dark, mark, name, btn) {
+  // apply to root
+  const r = document.documentElement;
+  r.style.setProperty('--brand', brand);
+  r.style.setProperty('--brand-dark', dark);
+  r.style.setProperty('--brand-muted', hexToRgba(brand, .08));
+  r.style.setProperty('--brand-border', hexToRgba(brand, .22));
+  // update login left panel
+  const markEl = document.getElementById('ll-mark');
+  const nameEl = document.getElementById('ll-name');
+  if (markEl) markEl.textContent = mark;
+  if (nameEl) nameEl.textContent = name;
+  // update app logo too
+  const appMark = document.getElementById('logoMark');
+  const appName = document.getElementById('logoName');
+  if (appMark) appMark.textContent = mark;
+  if (appName) appName.textContent = name;
+  // tab highlight
+  document.querySelectorAll('.login-pb .pb-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  // also update app partner bar
+  document.querySelectorAll('#partnerBar .pb-btn').forEach(b => b.classList.remove('active'));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateSim();
+  // init slider gradient
+  const s = document.getElementById('valorSlider');
+  const pct = ((parseInt(s.value)-10000)/(280000-10000))*100;
+  s.style.setProperty('--pct', pct+'%');
+  renderStep();
+});
+</script>
+</body>
+</html>
